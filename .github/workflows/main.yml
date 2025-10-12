@@ -1,0 +1,50 @@
+name: Deploy Node.js App to EC2
+
+on:
+  push:
+    # Trigger the workflow on pushes to the main branch
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production # Use an environment for protection/approvals
+
+    steps:
+    - name: Checkout code
+      # Downloads a copy of your repository's code to the runner
+      uses: actions/checkout@v4
+
+    - name: Deploy to EC2
+      # Uses the community action to run SSH commands on the remote server
+      uses: appleboy/ssh-action@v1.0.3
+      with:
+        host: ${{ secrets.SSH_HOST }}
+        username: ${{ secrets.SSH_USERNAME }}
+        key: ${{ secrets.SSH_PRIVATE_KEY }}
+        # The script to run on the EC2 instance for deployment
+        script: |
+          # 1. Navigate to the app's deployment directory (adjust path as needed)
+          cd /root/kagovfoodquality
+
+          # 2. Pull the latest code from the main branch
+          git pull origin main
+
+          # 3. Install/Update Node.js dependencies
+          npm install
+
+          # 4. (Optional) Run build command if your app needs one
+          # npm run build
+
+          # 5. Stop/Restart the application using PM2
+          # If PM2 process is running, reload it. If not, start it.
+          pm2 describe your_app_name > /dev/null
+          PM2_STATUS=$?
+          if [ $PM2_STATUS -ne 0 ]; then
+            # Start the app for the first time
+            pm2 start your_app_entry_file.js --name "kafoodqualityapp"
+          else
+            # Reload the existing process to apply changes without downtime
+            pm2 reload your_app_name
+          fi
